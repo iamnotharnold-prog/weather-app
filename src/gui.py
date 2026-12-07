@@ -1,0 +1,130 @@
+# src/gui.py
+"""
+A small Tkinter wrapper around the existing weather_client module.
+Copy this file over your current gui.py and run:
+
+    python -m src.gui          # preferred – uses package imports
+or
+
+    python src/gui.py           # works if you add an empty __init__.py in src/
+"""
+
+import os
+import sys
+import tkinter as tk
+from tkinter import ttk, messagebox
+import threading
+import traceback
+
+# ------------------------------------------------------------------
+# 1. Make sure the parent directory is on sys.path so that
+#    "src" can be imported as a package when running "python gui.py".
+#    If you run via `python -m src.gui` this step is unnecessary,
+#    but it keeps the script usable from any location.
+# ------------------------------------------------------------------
+if __name__ == "__main__":
+    # Resolve the absolute path to the repo root (the directory that
+    # contains the "src" folder).  This allows relative imports
+    # to succeed even when launching the script directly.
+    repo_root = os.path.abspath(os.path.join(__file__, ".."))
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+
+# ------------------------------------------------------------------
+# 2. Import the weather‑client logic.
+#    The function may be named differently – try a few common names.
+# ------------------------------------------------------------------
+try:
+    # Preferred name
+    from weather_client import get_weather
+except Exception:
+    try:
+        # Some projects call it fetch_weather
+        from weather_client import fetch_weather as get_weather
+    except Exception:
+        # If all fails, raise an informative error
+        raise ImportError(
+            "Could not find a suitable function in weather_client.py.\n"
+            "Make sure the module defines either `get_weather` or "
+            "`fetch_weather`, and that it returns a dict with keys:\n"
+            "  city, temp, description, wind_speed\n"
+            f"Traceback: {traceback.format_exc()}"
+        )
+
+# ------------------------------------------------------------------
+# 3. The Tkinter UI
+# ------------------------------------------------------------------
+class WeatherApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Weather App")
+        self.geometry("700x500")
+        self.resizable(False, False)
+
+        # --- Widgets ----------------------------------------------------
+        ttk.Label(self, text="City:").grid(row=0, column=0, padx=10, pady=(15, 5), sticky="w")
+
+        self.city_var = tk.StringVar()
+        ttk.Entry(self, textvariable=self.city_var, width=25).grid(row=0, column=1, padx=10, pady=(15, 5))
+
+        ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
+            row=1, column=0, columnspan=2, pady=10
+        )
+
+        self.output = tk.Text(self, height=8, width=40, wrap="word")
+        self.output.grid(row=2, column=0, columnspan=2, padx=10, pady=(5, 15))
+        self.output.config(state=tk.DISABLED)
+
+    # ------------------------------------------------------------------
+    # 4. User actions
+    # ------------------------------------------------------------------
+    def fetch_weather(self):
+        city = self.city_var.get().strip()
+        if not city:
+            messagebox.showwarning("Input required", "Please enter a city name.")
+            return
+
+        # Run the potentially slow network call in a background thread.
+        threading.Thread(target=self._get_and_show, args=(city,), daemon=True).start()
+
+    def _get_and_show(self, city):
+        try:
+            data = get_weather(city)  # your existing function
+            if not isinstance(data, dict):
+                raise ValueError(f"Expected dict, got {type(data).__name__}")
+            self.show_result(data)
+        except Exception as exc:
+            self.show_error(str(exc))
+
+    def show_result(self, data: dict):
+        """Display the weather dictionary in a readable format."""
+        output_text = (
+            f"Weather for {data.get('city', 'N/A')}\n"
+            f"Temperature: {data.get('temperature_c', 'N/A')}°C\n"
+            f"Condition : {data.get('condition', 'N/A')}\n"
+            )
+        if data.get('hourly_forecast'):
+            output_text += "\nHourly Forecast:\n"
+            for hour in data['hourly_forecast']:
+                time = hour.get('time', 'N/A')
+                temp = hour.get('temperature_c', 'N/A')
+                output_text += f"  {time}: {temp}°C\n"
+        self.output.config(state=tk.NORMAL)
+        self.output.delete("1.0", tk.END)
+        self.output.insert(tk.END, output_text)
+        self.output.config(state=tk.DISABLED)
+
+    def show_error(self, msg: str):
+        messagebox.showerror("Error", msg)
+
+
+# ------------------------------------------------------------------
+# 5. Entry point
+# ------------------------------------------------------------------
+if __name__ == "__main__":
+    try:
+        WeatherApp().mainloop()
+    except KeyboardInterrupt:
+        # Graceful exit on Ctrl+C in a console session
+        sys.exit(0)
+
