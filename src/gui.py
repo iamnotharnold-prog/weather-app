@@ -35,21 +35,27 @@ if __name__ == "__main__":
 #    The function may be named differently – try a few common names.
 # ------------------------------------------------------------------
 try:
-    # Preferred name
-    from weather_client import get_weather
-except Exception:
+    # Preferred when the GUI is launched directly from src/ (for example
+    # ``python src/gui.py``).
+    from weather_service import fetch_weather as get_weather
+except ImportError:
     try:
-        # Some projects call it fetch_weather
-        from weather_client import fetch_weather as get_weather
-    except Exception:
-        # If all fails, raise an informative error
-        raise ImportError(
-            "Could not find a suitable function in weather_client.py.\n"
-            "Make sure the module defines either `get_weather` or "
-            "`fetch_weather`, and that it returns a dict with keys:\n"
-            "  city, temp, description, wind_speed\n"
-            f"Traceback: {traceback.format_exc()}"
-        )
+        # Package-style launch (``python -m src.gui``) or tests that import
+        # ``src.gui`` with the repository root on sys.path.
+        from src.weather_service import fetch_weather as get_weather
+    except ImportError:
+        # Last-resort compatibility with the old module name.
+        try:
+            from weather_client import fetch_weather as get_weather
+        except ImportError as exc:
+            raise ImportError(
+                "Could not find a suitable weather service.\n"
+                "Make sure weather_service.py (or the deprecated "
+                "weather_client.py shim) defines `fetch_weather`, and that it "
+                "returns a dict with keys:\n"
+                "  city, temperature_c, condition, hourly_forecast\n"
+                f"Traceback: {traceback.format_exc()}"
+            ) from exc
 
 # ------------------------------------------------------------------
 # 3. The Tkinter UI
