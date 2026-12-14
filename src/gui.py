@@ -17,6 +17,13 @@ import threading
 import traceback
 import json
 
+# All cities supported by the weather provider for the combobox.
+CITY_CITIES = [
+    "London", "New York", "Tokyo", "Paris", "Sydney",
+    "Berlin", "Moscow", "Mumbai", "Toronto", "Dubai",
+    "Singapore", "Seoul", "Bangkok", "Madrid", "Rome"
+]
+
 # ------------------------------------------------------------------
 # 1. Make sure the parent directory is on sys.path so that
 #    "src" can be imported as a package when running "python gui.py".
@@ -69,11 +76,6 @@ class WeatherApp(tk.Tk):
         self.resizable(False, False)
 
         # --- Widgets ----------------------------------------------------
-        ttk.Label(self, text="City:").grid(row=0, column=0, padx=10, pady=(15, 5), sticky="w")
-
-        self.city_var = tk.StringVar()
-        ttk.Entry(self, textvariable=self.city_var, width=25).grid(row=0, column=1, padx=10, pady=(15, 5))
-
         # Temperature unit selector (°C or °F)
         self.unit_var = tk.StringVar(value="C")
         self.unit_frame = ttk.Frame(self)
@@ -81,25 +83,23 @@ class WeatherApp(tk.Tk):
         ttk.Radiobutton(self.unit_frame, text="°C", variable=self.unit_var, value="C").pack(side="left")
         ttk.Radiobutton(self.unit_frame, text="°F", variable=self.unit_var, value="F").pack(side="left")
 
-        # City forecast selector (combobox)
-        self.city_forecast_var = tk.StringVar(value=self.city_var.get())
+        # City forecast selector (combobox) — replaces the entry field
+        self.city_forecast_var = tk.StringVar()
+        # Pre-fill from config if available
+        self.load_config()
         ttk.Combobox(self, textvariable=self.city_forecast_var, width=15,
-                      values=["London", "New York", "Tokyo", "Paris", "Sydney",
-                              "Berlin", "Moscow", "Mumbai", "Toronto", "Dubai",
-                              "Singapore", "Seoul", "Bangkok", "Madrid", "Rome"],
+                      values=CITY_CITIES,
                       state="readonly",
                       font=("TkDefaultFont", 9)) \
-            .grid(row=1, column=0, padx=10, pady=5, sticky="e")
+            .grid(row=0, column=0, columnspan=2, padx=10, pady=5, sticky="we")
 
         ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
-            row=2, column=0, columnspan=2, padx=10, pady=10)
+            row=1, column=0, columnspan=2, padx=10, pady=10)
 
+        # Output area
         self.output = tk.Text(self, height=20, width=80, wrap="word")
-        self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
+        self.output.grid(row=2, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
         self.output.config(state=tk.DISABLED)
-
-        # Load local configuration (unit and last searched city)
-        self.load_config()
 
     def load_config(self):
         """Load ``config.json`` from the project root."""
@@ -112,9 +112,9 @@ class WeatherApp(tk.Tk):
         # Apply saved unit preference (C or F)
         if self.config.get("unit") in ("C", "F"):
             self.unit_var.set(self.config["unit"])
-        # Pre-fill the city field with the last searched city
-        if self.config.get("last_city"):
-            self.city_var.set(self.config["last_city"])
+        # Pre-fill the city forecast combobox with the last searched city
+        if self.config.get("last_city") and self.config["last_city"] in CITY_CITIES:
+            self.city_forecast_var.set(self.config["last_city"])
 
     def save_last_city(self, city: str):
         """Persist the most recently searched city to ``config.json``."""
@@ -127,9 +127,9 @@ class WeatherApp(tk.Tk):
     # 4. User actions
     # ------------------------------------------------------------------
     def fetch_weather(self):
-        city = self.city_var.get().strip()
+        city = self.city_forecast_var.get().strip()
         if not city:
-            messagebox.showwarning("Input required", "Please enter a city name.")
+            messagebox.showwarning("Input required", "Please select a city.")
             return
 
         self.save_last_city(city)
