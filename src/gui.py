@@ -15,6 +15,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import threading
 import traceback
+import json
 
 # ------------------------------------------------------------------
 # 1. Make sure the parent directory is on sys.path so that
@@ -37,12 +38,12 @@ if __name__ == "__main__":
 try:
     # Preferred when the GUI is launched directly from src/ (for example
     # ``python src/gui.py``).
-    from weather_service import fetch_weather as get_weather
+    from weather_service import fetch_weather as get_weather, c_to_f, format_temp
 except ImportError:
     try:
         # Package-style launch (``python -m src.gui``) or tests that import
         # ``src.gui`` with the repository root on sys.path.
-        from src.weather_service import fetch_weather as get_weather
+        from src.weather_service import fetch_weather as get_weather, c_to_f, format_temp
     except ImportError:
         # Last-resort compatibility with the old module name.
         try:
@@ -73,6 +74,12 @@ class WeatherApp(tk.Tk):
         self.city_var = tk.StringVar()
         ttk.Entry(self, textvariable=self.city_var, width=25).grid(row=0, column=1, padx=10, pady=(15, 5))
 
+        # Temperature unit selector (°C or °F)
+        self.unit_frame = ttk.Frame(self)
+        self.unit_frame.grid(row=0, column=2, padx=10, pady=5, sticky="w")
+        ttk.Radiobutton(self.unit_frame, text="°C", variable=self.unit_var, value="C").pack(side="left")
+        ttk.Radiobutton(self.unit_frame, text="°F", variable=self.unit_var, value="F").pack(side="left")
+
         ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
             row=1, column=0, columnspan=2, pady=10
         )
@@ -80,6 +87,31 @@ class WeatherApp(tk.Tk):
         self.output = tk.Text(self, height=8, width=40, wrap="word")
         self.output.grid(row=2, column=0, columnspan=2, padx=10, pady=(5, 15))
         self.output.config(state=tk.DISABLED)
+
+        # Load local configuration (unit and last searched city)
+        self.load_config()
+
+    def load_config(self):
+        """Load ``config.json`` from the project root."""
+        config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config.json")
+        if os.path.exists(config_path):
+            with open(config_path, "r") as f:
+                self.config = json.load(f)
+        else:
+            self.config = {}
+        # Apply saved unit preference (C or F)
+        if self.config.get("unit") in ("C", "F"):
+            self.unit_var.set(self.config["unit"])
+        # Pre-fill the city field with the last searched city
+        if self.config.get("last_city"):
+            self.city_var.set(self.config["last_city"])
+
+    def save_last_city(self, city: str):
+        """Persist the most recently searched city to ``config.json``."""
+        config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config.json")
+        config = {"last_city": city}
+        with open(config_path, "w") as f:
+            json.dump(config, f, indent=2)
 
     # ------------------------------------------------------------------
     # 4. User actions
@@ -90,7 +122,8 @@ class WeatherApp(tk.Tk):
             messagebox.showwarning("Input required", "Please enter a city name.")
             return
 
-        # Run the potentially slow network call in a background thread.
+        self.save_last_city(city)
+        self._last_seen_city = city
         threading.Thread(target=self._get_and_show, args=(city,), daemon=True).start()
 
     def _get_and_show(self, city):
@@ -104,9 +137,10 @@ class WeatherApp(tk.Tk):
 
     def show_result(self, data: dict):
         """Display the weather dictionary in a readable format."""
+        unit = self.unit_var.get()
         output_text = (
             f"Weather for {data.get('city', 'N/A')}\n"
-            f"Temperature: {data.get('temperature_c', 'N/A')}°C\n"
+            f"Temperature: {format_temp(data.get('temperature_c'), unit)}\n"
             f"Condition : {data.get('condition', 'N/A')}\n"
             )
         if data.get('hourly_forecast'):
@@ -114,7 +148,7 @@ class WeatherApp(tk.Tk):
             for hour in data['hourly_forecast']:
                 time = hour.get('time', 'N/A')
                 temp = hour.get('temperature_c', 'N/A')
-                output_text += f"  {time}: {temp}°C\n"
+                output_text += f"  {time}: {format_temp(temp, unit)}\n"
         self.output.config(state=tk.NORMAL)
         self.output.delete("1.0", tk.END)
         self.output.insert(tk.END, output_text)

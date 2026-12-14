@@ -1,6 +1,12 @@
+import os
+import sys
+
 import pytest
 import requests
 from unittest.mock import patch, MagicMock
+
+# Ensure the repository root is on sys.path so `src` can be imported as a package.
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.weather_service import fetch_weather, parse_weather, DEFAULT_TIMEOUT, CityNotFoundError
 
@@ -40,6 +46,7 @@ def test_fetch_weather_valid(mock_get):
 @patch.object(requests, "get")
 def test_fetch_weather_not_found(mock_get):
     mock_resp = MagicMock()
+    mock_resp.status_code = 404
     mock_resp.raise_for_status.side_effect = requests.exceptions.HTTPError("404")
     mock_get.return_value = mock_resp
 
