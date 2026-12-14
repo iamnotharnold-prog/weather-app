@@ -26,6 +26,23 @@ class NetworkError(RuntimeError):
     """Raised for network‑level failures (timeout, connection)."""
 
 
+def c_to_f(c: float | None) -> float | None:
+    """Convert Celsius to Fahrenheit, returning None if input is None."""
+    if c is None:
+        return None
+    return round(c * 9 / 5 + 32, 1)
+
+
+def format_temp(temp_c: float | None, unit: str) -> str:
+    """Format a temperature value according to the requested unit ('C' or 'F')."""
+    if temp_c is None:
+        return "N/A"
+    if unit == "F":
+        return f"{c_to_f(temp_c):.1f}°F"
+    else:
+        return f"{temp_c:.1f}°C"
+
+
 def fetch_weather_json(city: str, timeout: float = DEFAULT_TIMEOUT) -> Any:
     """Return decoded JSON for *city*.
 
