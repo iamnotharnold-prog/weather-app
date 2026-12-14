@@ -65,7 +65,7 @@ class WeatherApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Weather App")
-        self.geometry("900x650")
+        self.geometry("900x720")
         self.resizable(False, False)
 
         # --- Widgets ----------------------------------------------------
@@ -83,8 +83,10 @@ class WeatherApp(tk.Tk):
 
         # City forecast selector (combobox)
         self.city_forecast_var = tk.StringVar(value=self.city_var.get())
-        ttk.Combobox(self, textvariable=self.city_forecast_var, width=10,
-                      values=["London", "New York", "Tokyo", "Paris"],
+        ttk.Combobox(self, textvariable=self.city_forecast_var, width=15,
+                      values=["London", "New York", "Tokyo", "Paris", "Sydney",
+                              "Berlin", "Moscow", "Mumbai", "Toronto", "Dubai",
+                              "Singapore", "Seoul", "Bangkok", "Madrid", "Rome"],
                       state="readonly",
                       font=("TkDefaultFont", 9)) \
             .grid(row=1, column=0, padx=10, pady=5, sticky="e")
@@ -92,8 +94,8 @@ class WeatherApp(tk.Tk):
         ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
             row=2, column=0, columnspan=2, padx=10, pady=10)
 
-        self.output = tk.Text(self, height=8, width=40, wrap="word")
-        self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15))
+        self.output = tk.Text(self, height=20, width=80, wrap="word")
+        self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
         self.output.config(state=tk.DISABLED)
 
         # Load local configuration (unit and last searched city)
