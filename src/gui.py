@@ -75,10 +75,12 @@ class WeatherApp(tk.Tk):
         ttk.Entry(self, textvariable=self.city_var, width=25).grid(row=0, column=1, padx=10, pady=(15, 5))
 
         # Temperature unit selector (°C or °F)
+        self.unit_var = tk.StringVar(value="C")
         self.unit_frame = ttk.Frame(self)
         self.unit_frame.grid(row=0, column=2, padx=10, pady=5, sticky="w")
         ttk.Radiobutton(self.unit_frame, text="°C", variable=self.unit_var, value="C").pack(side="left")
         ttk.Radiobutton(self.unit_frame, text="°F", variable=self.unit_var, value="F").pack(side="left")
+
 
         ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
             row=1, column=0, columnspan=2, pady=10
