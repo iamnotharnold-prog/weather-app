@@ -77,13 +77,6 @@ class WeatherApp(tk.Tk):
         self.configure(bg="#dceefb")  # soft sky-blue window background
 
         # --- Widgets ----------------------------------------------------
-        # Temperature unit selector (°C or °F)
-        self.unit_var = tk.StringVar(value="C")
-        self.unit_frame = ttk.Frame(self)
-        self.unit_frame.grid(row=0, column=2, padx=10, pady=5, sticky="w")
-        ttk.Radiobutton(self.unit_frame, text="°C", variable=self.unit_var, value="C").pack(side="left")
-        ttk.Radiobutton(self.unit_frame, text="°F", variable=self.unit_var, value="F").pack(side="left")
-
         # City forecast selector (combobox) — replaces the entry field
         self.city_forecast_var = tk.StringVar()
         # Pre-fill from config if available
@@ -126,9 +119,6 @@ class WeatherApp(tk.Tk):
                 self.config = json.load(f)
         else:
             self.config = {}
-        # Apply saved unit preference (C or F)
-        if self.config.get("unit") in ("C", "F"):
-            self.unit_var.set(self.config["unit"])
         # Pre-fill the city forecast combobox with the last searched city
         if self.config.get("last_city") and self.config["last_city"] in CITY_CITIES:
             self.city_forecast_var.set(self.config["last_city"])
@@ -164,7 +154,7 @@ class WeatherApp(tk.Tk):
 
     def show_result(self, data: dict):
         """Display the weather dictionary in a readable format."""
-        unit = self.unit_var.get()
+        unit = "C"
         city = data.get('city', 'N/A')
         temp_c = data.get('temperature_c')
         condition = data.get('condition', 'N/A')
