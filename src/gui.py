@@ -204,16 +204,30 @@ class WeatherApp(tk.Tk):
         for h in hourly:
             time_val = h.get("time", None)
             temp_val = h.get("temperature_c", None)
-            if isinstance(time_val, int):
-                time_str = f"{time_val:02d}:00"
-            elif isinstance(time_val, str):
-                if ":" in time_val:
-                    hh, mm = time_val.split(":")
+
+            # WTTR.in times arrive as raw strings like "300", "600", "1500"
+            # 3-digit → HMM, 4-digit → HHMM.  Convert to HH:MM.
+            if isinstance(time_val, str):
+                s = time_val.strip()
+                if ":" in s:
+                    hh, mm = s.split(":")
                     time_str = f"{int(hh):02d}:{int(mm):02d}"
+                elif s.isdigit():
+                    n = int(s)
+                    if n >= 1000:
+                        time_str = f"{n // 100:02d}:{n % 100:02d}"
+                    else:
+                        time_str = f"{n // 100:02d}:{n % 100:02d}"
                 else:
-                    time_str = f"{int(time_val) if time_val.isdigit() else time_val}:00"
+                    time_str = s
+            elif isinstance(time_val, int):
+                if time_val >= 1000:
+                    time_str = f"{time_val // 100:02d}:{time_val % 100:02d}"
+                else:
+                    time_str = f"{time_val // 100:02d}:{time_val % 100:02d}"
             else:
                 time_str = str(time_val)
+
             temp_str = format_temp(temp_val, unit)
             row = f"{time_str:<8} {temp_str}"
             rows.append(row)
