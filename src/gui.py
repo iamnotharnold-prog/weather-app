@@ -225,13 +225,12 @@ class WeatherApp(tk.Tk):
                 time_str = str(time_val)
 
             temp_str = format_temp(temp_val, unit)
+            # time_str is always fixed width (HH:MM padded to 8), so temps align vertically
             row = f"{time_str:<8} {temp_str}"
             rows.append(row)
         if not rows:
             return ""
-        maxlen = max(len(r) for r in rows)
-        padded_rows = [" " * (maxlen - len(r)) + r for r in rows]
-        table_str = "\n".join(padded_rows)
+        table_str = "\n".join(rows)
         return f"Hourly Forecast ({unit}):\n{table_str}"
 
 # ------------------------------------------------------------------
