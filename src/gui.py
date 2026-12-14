@@ -65,7 +65,7 @@ class WeatherApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Weather App")
-        self.geometry("700x500")
+        self.geometry("900x650")
         self.resizable(False, False)
 
         # --- Widgets ----------------------------------------------------
@@ -81,13 +81,19 @@ class WeatherApp(tk.Tk):
         ttk.Radiobutton(self.unit_frame, text="°C", variable=self.unit_var, value="C").pack(side="left")
         ttk.Radiobutton(self.unit_frame, text="°F", variable=self.unit_var, value="F").pack(side="left")
 
+        # City forecast selector (combobox)
+        self.city_forecast_var = tk.StringVar(value=self.city_var.get())
+        ttk.Combobox(self, textvariable=self.city_forecast_var, width=10,
+                      values=["London", "New York", "Tokyo", "Paris"],
+                      state="readonly",
+                      font=("TkDefaultFont", 9)) \
+            .grid(row=1, column=0, padx=10, pady=5, sticky="e")
 
         ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
-            row=1, column=0, columnspan=2, pady=10
-        )
+            row=2, column=0, columnspan=2, padx=10, pady=10)
 
         self.output = tk.Text(self, height=8, width=40, wrap="word")
-        self.output.grid(row=2, column=0, columnspan=2, padx=10, pady=(5, 15))
+        self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15))
         self.output.config(state=tk.DISABLED)
 
         # Load local configuration (unit and last searched city)
