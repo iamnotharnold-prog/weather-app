@@ -72,7 +72,7 @@ class WeatherApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Weather App")
-        self.geometry("900x720")
+        self.geometry("900x850")
         self.resizable(False, False)
         self.configure(bg="#dceefb")  # soft sky-blue window background
 
@@ -111,10 +111,10 @@ class WeatherApp(tk.Tk):
         btn.grid(row=2, column=0, columnspan=2, padx=10, pady=10)
 
         # Output area — monospace font so the forecast table lines up
-        self.output = tk.Text(self, height=20, width=80, wrap="word",
+        self.output = tk.Text(self, height=26, width=95, wrap="word",
                               bg="#f7fbff", fg="#0b3d62",
                               relief="sunken", bd=2,
-                              font=("Consolas", 10))
+                              font=("Consolas", 12))
         self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
         self.output.config(state=tk.DISABLED)
 
@@ -192,7 +192,13 @@ class WeatherApp(tk.Tk):
 
         self.output.config(state=tk.NORMAL)
         self.output.delete("1.0", tk.END)
-        self.output.insert(tk.END, output_text)
+        # Bold tag for the city/emoji line so weather symbols stand out
+        self.output.tag_configure("cityline", font=("Consolas", 13, "bold"), foreground="#0b3d62")
+        self.output.insert(tk.END, f"{emoji_cond} {city}\n", "cityline")
+        self.output.insert(tk.END, f"Temperature: {format_temp(temp_c, unit)}\n")
+        self.output.insert(tk.END, f"Condition : {condition}\n")
+        if data.get('hourly_forecast'):
+            self.output.insert(tk.END, "\n" + self._build_hourly_table(data, unit) + "\n")
         self.output.config(state=tk.DISABLED)
 
     def show_error(self, msg: str):
