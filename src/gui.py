@@ -156,7 +156,6 @@ class WeatherApp(tk.Tk):
         """Display the weather dictionary in a readable format."""
         unit = "C"
         city = data.get('city', 'N/A')
-        temp_c = data.get('temperature_c')
         condition = data.get('condition', 'N/A')
 
         # Emoji prefix for condition
@@ -174,7 +173,6 @@ class WeatherApp(tk.Tk):
 
         output_text = (
             f"{emoji_cond} {city}\n"
-            f"Temperature: {format_temp(temp_c, unit)}\n"
             f"Condition : {condition}\n"
         )
         if data.get('hourly_forecast'):
@@ -185,7 +183,6 @@ class WeatherApp(tk.Tk):
         # Bold tag for the city/emoji line so weather symbols stand out
         self.output.tag_configure("cityline", font=("Consolas", 13, "bold"), foreground="#0b3d62")
         self.output.insert(tk.END, f"{emoji_cond} {city}\n", "cityline")
-        self.output.insert(tk.END, f"Temperature: {format_temp(temp_c, unit)}\n")
         self.output.insert(tk.END, f"Condition : {condition}\n")
         if data.get('hourly_forecast'):
             self.output.insert(tk.END, "\n" + self._build_hourly_table(data, unit) + "\n")
