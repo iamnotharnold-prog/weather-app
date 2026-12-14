@@ -74,6 +74,7 @@ class WeatherApp(tk.Tk):
         self.title("Weather App")
         self.geometry("900x720")
         self.resizable(False, False)
+        self.configure(bg="#dceefb")  # soft sky-blue window background
 
         # --- Widgets ----------------------------------------------------
         # Temperature unit selector (°C or °F)
@@ -93,12 +94,28 @@ class WeatherApp(tk.Tk):
                       font=("TkDefaultFont", 9)) \
             .grid(row=0, column=0, columnspan=2, padx=10, pady=5, sticky="we")
 
-        ttk.Button(self, text="Get Forecast", command=self.fetch_weather).grid(
-            row=1, column=0, columnspan=2, padx=10, pady=10)
+        # Header banner
+        self.header_label = tk.Label(
+            self, text="🌤️ Weather Forecast", font=("Segoe UI", 16, "bold"),
+            bg="#2e86c1", fg="white", padx=12, pady=6)
+        self.header_label.grid(row=1, column=0, columnspan=2, padx=10, pady=(10, 5), sticky="we")
 
-        # Output area
-        self.output = tk.Text(self, height=20, width=80, wrap="word")
-        self.output.grid(row=2, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
+        self.style = ttk.Style(self)
+        self.style.configure("Main.TButton", background="#2e86c1", foreground="white",
+                              padding=6, font=("Segoe UI", 10, "bold"))
+        self.style.map("Main.TButton",
+                        background=[("active", "#1b4f72")],
+                        foreground=[("selected", "white")])
+
+        btn = ttk.Button(self, text="Get Forecast", command=self.fetch_weather)
+        btn.grid(row=2, column=0, columnspan=2, padx=10, pady=10)
+
+        # Output area — monospace font so the forecast table lines up
+        self.output = tk.Text(self, height=20, width=80, wrap="word",
+                              bg="#f7fbff", fg="#0b3d62",
+                              relief="sunken", bd=2,
+                              font=("Consolas", 10))
+        self.output.grid(row=3, column=0, columnspan=2, padx=10, pady=(5, 15), sticky="nsew")
         self.output.config(state=tk.DISABLED)
 
     def load_config(self):
@@ -148,17 +165,31 @@ class WeatherApp(tk.Tk):
     def show_result(self, data: dict):
         """Display the weather dictionary in a readable format."""
         unit = self.unit_var.get()
+        city = data.get('city', 'N/A')
+        temp_c = data.get('temperature_c')
+        condition = data.get('condition', 'N/A')
+
+        # Emoji prefix for condition
+        emoji_cond = "📍"
+        if condition:
+            low = condition.lower()
+            if any(word in low for word in ("sunny", "clear")):
+                emoji_cond = "☀️"
+            elif "cloud" in low:
+                emoji_cond = "☁️"
+            elif any(word in low for word in ("rain", "shower", "storm")):
+                emoji_cond = "🌧️"
+            elif any(word in low for word in ("snow", "sleet", "hail")):
+                emoji_cond = "🌨️"
+
         output_text = (
-            f"Weather for {data.get('city', 'N/A')}\n"
-            f"Temperature: {format_temp(data.get('temperature_c'), unit)}\n"
-            f"Condition : {data.get('condition', 'N/A')}\n"
-            )
+            f"{emoji_cond} {city}\n"
+            f"Temperature: {format_temp(temp_c, unit)}\n"
+            f"Condition : {condition}\n"
+        )
         if data.get('hourly_forecast'):
-            output_text += "\nHourly Forecast:\n"
-            for hour in data['hourly_forecast']:
-                time = hour.get('time', 'N/A')
-                temp = hour.get('temperature_c', 'N/A')
-                output_text += f"  {time}: {format_temp(temp, unit)}\n"
+            output_text += "\n" + self._build_hourly_table(data, unit) + "\n"
+
         self.output.config(state=tk.NORMAL)
         self.output.delete("1.0", tk.END)
         self.output.insert(tk.END, output_text)
@@ -167,6 +198,31 @@ class WeatherApp(tk.Tk):
     def show_error(self, msg: str):
         messagebox.showerror("Error", msg)
 
+    def _build_hourly_table(self, data: dict, unit: str) -> str:
+        hourly = data.get("hourly_forecast") or []
+        rows = []
+        for h in hourly:
+            time_val = h.get("time", None)
+            temp_val = h.get("temperature_c", None)
+            if isinstance(time_val, int):
+                time_str = f"{time_val:02d}:00"
+            elif isinstance(time_val, str):
+                if ":" in time_val:
+                    hh, mm = time_val.split(":")
+                    time_str = f"{int(hh):02d}:{int(mm):02d}"
+                else:
+                    time_str = f"{int(time_val) if time_val.isdigit() else time_val}:00"
+            else:
+                time_str = str(time_val)
+            temp_str = format_temp(temp_val, unit)
+            row = f"{time_str:<8} {temp_str}"
+            rows.append(row)
+        if not rows:
+            return ""
+        maxlen = max(len(r) for r in rows)
+        padded_rows = [" " * (maxlen - len(r)) + r for r in rows]
+        table_str = "\n".join(padded_rows)
+        return f"Hourly Forecast ({unit}):\n{table_str}"
 
 # ------------------------------------------------------------------
 # 5. Entry point
